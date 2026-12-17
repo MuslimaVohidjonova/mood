@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ru" data-theme="cyber">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3b82f6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Мой борд и дневник</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav">
+      <button type="button" class="nav-btn active" id="navBoardBtn" data-i18n="navBoard">Борд настроения</button>
+      <button type="button" class="nav-btn" id="navDiaryBtn" data-i18n="navDiary">Дневник</button>
+    </nav>
+
+    <div class="atmosphere-controls">
+      <select id="themeSelect" aria-label="Тема оформления" data-i18n-aria="themeLabel">
+        <option value="cyber" data-i18n="themeCyber">⚡ Cyber Neon</option>
+        <option value="racing" data-i18n="themeRacing">🏎️ Racing Red</option>
+        <option value="forest" data-i18n="themeForest">🌲 Forest & Wood</option>
+        <option value="ocean" data-i18n="themeOcean">🌊 Deep Ocean</option>
+        <option value="graphite" data-i18n="themeGraphite">🪨 Graphite Steel</option>
+      </select>
+
+      <input type="file" id="audioPickInput" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" class="file-input-hidden">
+      <button type="button" class="secondary-btn" id="musicPickBtn" data-i18n="musicBtn">🎵 Музыка</button>
+
+      <button type="button" id="nightDraftBtn" data-i18n="nightOff">🌙 Ночной черновик</button>
+    </div>
+
+    <div class="lang-bar" role="group" aria-label="Язык сайта" data-i18n-aria="langLabel">
+      <button type="button" class="lang-btn" data-lang="en">EN</button>
+      <button type="button" class="lang-btn active" data-lang="ru">RU</button>
+      <button type="button" class="lang-btn" data-lang="uz">UZ</button>
+      <button type="button" class="lang-btn" data-lang="zh">中文</button>
+      <button type="button" class="lang-btn" data-lang="ko">한국어</button>
+      <button type="button" class="lang-btn" data-lang="de">DE</button>
+      <button type="button" class="lang-btn" data-lang="es">ES</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- РАЗДЕЛ 1: БОРД НАСТРОЕНИЯ -->
+    <section id="boardView">
+      <section class="card">
+        <div class="board-head-row">
+          <div>
+            <h1 data-i18n="boardTitle">Борд настроения</h1>
+            <p class="subtitle" data-i18n="boardSubtitle">Добавляй заметки, фото, видео и треки, рисуй на холсте и отправляй момент в дневник.</p>
+          </div>
+          <div class="auto-date-pill" id="boardAutoDateBadge"></div>
+        </div>
+
+        <div class="controls-row">
+          <input type="text" id="noteInput" placeholder="Запиши мысль, идею или цитату..." data-i18n-placeholder="notePlaceholder">
+          <button type="button" id="addNoteBtn" data-i18n="addNoteBtn">✍️ + Заметка</button>
+        </div>
+
+        <div class="controls-row media-picker-row">
+          <input type="file" id="mediaFileInput" accept="image/*,video/*" class="file-input-hidden">
+          <label for="mediaFileInput" class="file-picker-btn" id="mediaFileLabel">
+            <span class="file-picker-icon">🖼️</span>
+            <span class="file-picker-text" id="mediaFileName" data-i18n="pickMedia">Выбрать фото или видео</span>
+          </label>
+          <button type="button" class="fancy-add-btn" id="addMediaBtn" data-i18n="addMediaBtn">✨ Добавить на холст</button>
+        </div>
+
+        <div class="controls-row draw-toolbar">
+          <button type="button" class="secondary-btn" id="toggleDrawBtn" data-i18n="drawOff">✏️ Рисовать</button>
+          <button type="button" class="secondary-btn" id="toggleEraserBtn" data-i18n="eraserBtn">🧼 Ластик</button>
+          <button type="button" class="secondary-btn" id="fillCanvasBtn" data-i18n="fillBtn">🪣 Заливка</button>
+          <label class="draw-color-wrap" title="Цвет кисти" data-i18n-title="colorTitle">
+            <span data-i18n="colorLabel">Цвет:</span>
+            <input type="color" id="brushColorInput" value="#2563eb">
+          </label>
+          <label class="draw-size-wrap" title="Толщина кисти и ластика" data-i18n-title="sizeTitle">
+            <span data-i18n="sizeLabel">Толщина:</span>
+            <input type="range" id="brushSizeInput" min="1" max="48" value="6" aria-label="Толщина кисти и ластика" data-i18n-aria="sizeTitle">
+            <span id="brushSizePreview" class="brush-dot-preview" aria-hidden="true"></span>
+            <span id="brushSizeValue" class="draw-size-badge">6px</span>
+          </label>
+          <button type="button" class="secondary-btn" id="clearDrawingBtn" data-i18n="clearDrawingBtn">🗑️ Стереть рисунок</button>
+        </div>
+
+        <div class="controls-row">
+          <button type="button" id="sendToDiaryBtn" data-i18n="sendToDiaryBtn">🚀 Отправить в дневник</button>
+          <button type="button" class="secondary-btn" id="toggleBoardCalendarBtn" data-i18n="calendarBtn">📅 Календарь</button>
+          <button type="button" class="secondary-btn" id="clearBoardBtn" data-i18n="clearBoardBtn">Очистить холст</button>
+        </div>
+
+        <!-- КАЛЕНДАРЬ С ЗАМЕТКАМИ И СОБЫТИЯМИ НА БОРДЕ НАСТРОЕНИЯ -->
+        <div id="boardCalendarBox" class="calendar-box open">
+          <div class="calendar-top">
+            <h3 data-i18n="calendarHeading">Календарь заметок и событий</h3>
+            <div class="calendar-nav">
+              <button type="button" class="secondary-btn tool-btn" id="boardPrevMonthBtn" aria-label="Предыдущий месяц">‹</button>
+              <span id="boardCalendarMonthLabel" class="calendar-month-label"></span>
+              <button type="button" class="secondary-btn tool-btn" id="boardNextMonthBtn" aria-label="Следующий месяц">›</button>
+            </div>
+          </div>
+
+          <div id="boardCalendarWeekdays" class="calendar-weekdays"></div>
+          <div id="boardCalendarGrid" class="calendar-grid"></div>
+
+          <div class="calendar-day-panel">
+            <div class="calendar-selected-title">
+              <span data-i18n="selectedDayLabel">Выбранная дата:</span>
+              <strong id="boardSelectedDateLabel"></strong>
+            </div>
+
+            <div class="calendar-day-columns">
+              <div class="calendar-subblock">
+                <h4 class="calendar-subhead" data-i18n="dayNotesHeading">✍️ Заметки на этот день</h4>
+                <form id="boardCalendarNoteForm" class="controls-row">
+                  <input type="text" id="boardCalendarNoteInput" placeholder="Заметка на этот день..." data-i18n-placeholder="calendarNotePlaceholder" required>
+                  <button type="submit" data-i18n="addCalendarNoteBtn">+ Заметка</button>
+                </form>
+                <ul id="boardCalendarNotesList" class="plan-list"></ul>
+              </div>
+
+              <div class="calendar-subblock">
+                <h4 class="calendar-subhead" data-i18n="happenedHeading">🔥 Что произошло в этот день</h4>
+                <form id="boardHappenedForm" class="controls-row">
+                  <input type="text" id="boardHappenedInput" placeholder="Что случилось или запомнилось..." data-i18n-placeholder="happenedPlaceholder" required>
+                  <button type="submit" data-i18n="addHappenedBtn">+ Событие</button>
+                </form>
+                <ul id="boardHappenedList" class="plan-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="canvas" class="canvas">
+          <canvas id="drawCanvas" class="draw-layer"></canvas>
+          <div id="itemsLayer" class="items-layer"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- РАЗДЕЛ 2: ВХОД ПО ПИН-КОДУ -->
+    <section id="pinGateView" class="hidden">
+      <section class="card pin-card">
+        <h2 id="pinGateTitle" data-i18n="pinLoginTitle">Вход в личный дневник</h2>
+        <p class="subtitle" id="pinGateSubtitle" data-i18n="pinLoginSubtitle">Введи ПИН-код, чтобы открыть свои записи.</p>
+
+        <form id="pinGateForm" class="stack-form">
+          <input type="password" id="pinInput" inputmode="numeric" placeholder="Введи ПИН-код (минимум 4 символа)" data-i18n-placeholder="pinPlaceholder" required>
+          <input type="password" id="pinConfirmInput" inputmode="numeric" placeholder="Повтори ПИН-код" data-i18n-placeholder="pinConfirmPlaceholder" class="hidden">
+          <p class="error-text hidden" id="pinErrorText"></p>
+          <button type="submit" id="pinSubmitBtn" data-i18n="pinOpenBtn">Открыть дневник</button>
+        </form>
+      </section>
+    </section>
+
+    <!-- РАЗДЕЛ 3: ЛИЧНЫЙ ДНЕВНИК -->
+    <section id="diaryView" class="hidden">
+      <section class="card">
+        <div class="diary-header">
+          <div>
+            <h1 data-i18n="diaryTitle">Мой дневник</h1>
+            <p class="subtitle" data-i18n="diarySubtitle">Личные записи, моменты с борда и твои цели на день.</p>
+          </div>
+          <div class="header-actions">
+            <span class="auto-date-pill" id="diaryAutoDateBadge"></span>
+            <button type="button" class="secondary-btn" id="togglePlanBtn" data-i18n="plansBtn">🎯 Задачи</button>
+            <button type="button" class="secondary-btn" id="openChangePinBtn" data-i18n="changePinBtn">🔑 Сменить ПИН</button>
+            <button type="button" class="secondary-btn" id="lockDiaryBtn" data-i18n="logoutBtn">🔒 Выйти</button>
+          </div>
+        </div>
+
+        <div id="planBox" class="collapsible-box">
+          <h3 data-i18n="plansHeading">Мои задачи и цели</h3>
+          <form id="addPlanForm" class="controls-row">
+            <input type="text" id="planInput" placeholder="Добавить новую задачу или цель..." data-i18n-placeholder="planPlaceholder" required>
+            <button type="submit" data-i18n="addPlanBtn">+ Добавить</button>
+          </form>
+          <ul id="planList" class="plan-list"></ul>
+        </div>
+
+        <div id="changePinBox" class="collapsible-box">
+          <h3 data-i18n="changePinHeading">Смена ПИН-кода</h3>
+          <form id="changePinForm" class="stack-form">
+            <input type="password" id="oldPinInput" inputmode="numeric" placeholder="Текущий ПИН-код" data-i18n-placeholder="oldPinPlaceholder" required>
+            <input type="password" id="newPinInput" inputmode="numeric" placeholder="Новый ПИН-код (минимум 4 символа)" data-i18n-placeholder="newPinPlaceholder" required>
+            <p class="error-text hidden" id="changePinMsg"></p>
+            <button type="submit" data-i18n="saveNewPinBtn">Сохранить новый ПИН</button>
+          </form>
+        </div>
+
+        <!-- КАЛЕНДАРЬ С ЗАМЕТКАМИ И СОБЫТИЯМИ В ДНЕВНИКЕ -->
+        <div id="calendarBox" class="calendar-box open">
+          <div class="calendar-top">
+            <h3 data-i18n="calendarHeading">Календарь заметок и событий</h3>
+            <div class="calendar-nav">
+              <button type="button" class="secondary-btn tool-btn" id="prevMonthBtn" aria-label="Предыдущий месяц">‹</button>
+              <span id="calendarMonthLabel" class="calendar-month-label"></span>
+              <button type="button" class="secondary-btn tool-btn" id="nextMonthBtn" aria-label="Следующий месяц">›</button>
+            </div>
+          </div>
+
+          <div id="calendarWeekdays" class="calendar-weekdays"></div>
+          <div id="calendarGrid" class="calendar-grid"></div>
+
+          <div class="calendar-day-panel">
+            <div class="calendar-selected-title">
+              <span data-i18n="selectedDayLabel">Выбранная дата:</span>
+              <strong id="selectedDateLabel"></strong>
+            </div>
+
+            <div class="calendar-day-columns">
+              <div class="calendar-subblock">
+                <h4 class="calendar-subhead" data-i18n="dayNotesHeading">✍️ Заметки на этот день</h4>
+                <form id="calendarNoteForm" class="controls-row">
+                  <input type="text" id="calendarNoteInput" placeholder="Заметка на этот день..." data-i18n-placeholder="calendarNotePlaceholder" required>
+                  <button type="submit" data-i18n="addCalendarNoteBtn">+ Заметка</button>
+                </form>
+                <ul id="calendarNotesList" class="plan-list"></ul>
+              </div>
+
+              <div class="calendar-subblock">
+                <h4 class="calendar-subhead" data-i18n="happenedHeading">🔥 Что произошло в этот день</h4>
+                <form id="diaryHappenedForm" class="controls-row">
+                  <input type="text" id="diaryHappenedInput" placeholder="Что случилось или запомнилось..." data-i18n-placeholder="happenedPlaceholder" required>
+                  <button type="submit" data-i18n="addHappenedBtn">+ Событие</button>
+                </form>
+                <ul id="diaryHappenedList" class="plan-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form id="newEntryForm" class="stack-form entry-form">
+          <div class="entry-form-head">
+            <h3 data-i18n="newEntryHeading">Новая запись</h3>
+            <span class="auto-date-pill" id="newEntryAutoDate"></span>
+          </div>
+          <input type="text" id="entryTitleInput" placeholder="Заголовок записи..." data-i18n-placeholder="entryTitlePlaceholder" required>
+          <textarea id="entryContentInput" rows="4" placeholder="О чём ты думаешь сегодня?..." data-i18n-placeholder="entryBodyPlaceholder" required></textarea>
+          <button type="submit" data-i18n="saveEntryBtn">Сохранить запись</button>
+        </form>
+      </section>
+
+      <div id="entriesList" class="entries-list"></div>
+    </section>
+  </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПРОСМОТРА / ИСПРАВЛЕНИЯ МОМЕНТА С БОРДА -->
+  <div id="momentModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-window">
+      <div class="modal-top">
+        <div>
+          <h2 id="modalMomentTitle" data-i18n="momentTitle">Момент с борда настроения</h2>
+          <p class="subtitle" id="modalMomentMeta"></p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="secondary-btn view-only" id="modalEditBtn" data-i18n="editBtn">✏️ Исправить</button>
+          <button type="button" class="secondary-btn edit-only" id="modalCancelEditBtn" data-i18n="cancelBtn">Отмена</button>
+          <button type="button" class="secondary-btn" id="modalCloseBtn">✕</button>
+        </div>
+      </div>
+
+      <div class="edit-only edit-toolbar">
+        <div class="controls-row">
+          <input type="text" id="modalNoteInput" placeholder="Добавить заметку..." data-i18n-placeholder="notePlaceholder">
+          <button type="button" id="modalAddNoteBtn" data-i18n="addNoteShort">+ Заметка</button>
+        </div>
+        <div class="controls-row media-picker-row">
+          <input type="file" id="modalMediaFileInput" accept="image/*,video/*" class="file-input-hidden">
+          <label for="modalMediaFileInput" class="file-picker-btn" id="modalMediaFileLabel">
+            <span class="file-picker-icon">🎬</span>
+            <span class="file-picker-text" id="modalMediaFileName" data-i18n="pickMedia">Выбрать фото или видео</span>
+          </label>
+          <button type="button" class="fancy-add-btn" id="modalAddMediaBtn" data-i18n="addShort">✨ Добавить</button>
+        </div>
+      </div>
+
+      <div id="modalBoardCanvas" class="modal-board-canvas"></div>
+
+      <div id="modalMomentText" class="moment-text view-only"></div>
+
+      <form id="modalSaveForm" class="edit-only stack-form">
+        <textarea id="modalContentTextarea" rows="3" placeholder="Описание момента..." data-i18n-placeholder="momentDescPlaceholder"></textarea>
+        <button type="submit" data-i18n="saveChangesBtn">💾 Сохранить изменения</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО КРУПНОГО ПРОСМОТРА РИСУНКА -->
+  <div id="imageLightboxModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-window lightbox-window">
+      <div class="modal-top">
+        <h3 id="lightboxTitle" data-i18n="lightboxTitle">Рисунок</h3>
+        <button type="button" class="secondary-btn" id="lightboxCloseBtn">✕</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="" alt="" class="lightbox-full-img">
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ЗАПРОСА РАЗРЕШЕНИЯ НА ГАЛЕРЕЮ -->
+  <div id="mediaPermissionModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-window permission-card">
+      <div class="permission-badge" data-i18n="permBadge">📱 Доступ к галерее</div>
+      <h3 data-i18n="permTitle">Разрешить доступ к фото и видео?</h3>
+      <p class="subtitle" data-i18n="permDesc">
+        Сайт откроет галерею или файлы твоего устройства, чтобы ты мог добавить выбранное фото или короткое видео на борд настроения.
+      </p>
+      <div class="permission-actions">
+        <button type="button" class="secondary-btn" id="denyMediaPermissionBtn" data-i18n="permDeny">Не разрешать</button>
+        <button type="button" class="fancy-add-btn" id="allowMediaPermissionBtn" data-i18n="permAllow">Разрешить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
