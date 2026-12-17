@@ -943,8 +943,37 @@
     }
     return {
       text: item && item.text ? item.text : "",
-      done: Boolean(item && item.done)
+      done: false
     };
+  }
+
+  function renderTopDayReminder() {
+    const bannerEl = document.getElementById("dayReminderBanner");
+    if (!bannerEl) return;
+
+    const todayKey = formatDateKey(new Date());
+    const notesMap = loadCalendarNotes();
+    const rawTodayNotes = Array.isArray(notesMap[todayKey]) ? notesMap[todayKey] : [];
+    const todayTexts = rawTodayNotes
+      .map(function (item) { return normalizeCalendarNote(item).text.trim(); })
+      .filter(Boolean);
+
+    if (!todayTexts.length) {
+      bannerEl.textContent = "";
+      bannerEl.classList.add("hidden");
+      return;
+    }
+
+    bannerEl.innerHTML = "";
+    const prefixSpan = document.createElement("span");
+    prefixSpan.className = "day-reminder-label";
+    prefixSpan.textContent = "📅 " + formatFullDateLabel(todayKey) + ": ";
+
+    const itemsSpan = document.createElement("span");
+    itemsSpan.textContent = todayTexts.join(" • ");
+
+    bannerEl.append(prefixSpan, itemsSpan);
+    bannerEl.classList.remove("hidden");
   }
 
   function renderHappenedList(listEl, dayKey) {
@@ -1150,18 +1179,8 @@
         li.className = "plan-item";
 
         const span = document.createElement("span");
-        span.className = "plan-text" + (noteObj.done ? " crossed" : "");
+        span.className = "plan-text";
         span.textContent = noteObj.text;
-        span.addEventListener("click", function () {
-          const updatedMap = loadCalendarNotes();
-          if (Array.isArray(updatedMap[selectedDateKey]) && updatedMap[selectedDateKey][idx] !== undefined) {
-            const item = normalizeCalendarNote(updatedMap[selectedDateKey][idx]);
-            item.done = !item.done;
-            updatedMap[selectedDateKey][idx] = item;
-            saveCalendarNotes(updatedMap);
-            renderAllCalendars();
-          }
-        });
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
@@ -1189,6 +1208,7 @@
 
   function renderAllCalendars() {
     updateAutoDateBadges();
+    renderTopDayReminder();
     renderCalendarInstance({
       monthLabel: "boardCalendarMonthLabel",
       weekdays: "boardCalendarWeekdays",
