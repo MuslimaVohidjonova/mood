@@ -889,5 +889,10 @@ button.secondary-btn.active-tool,
   font-weight: 700;
 }
 
+    .secondary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
   }
 }
