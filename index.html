@@ -73,6 +73,19 @@
           <button type="button" class="secondary-btn" id="toggleDrawBtn" data-i18n="drawOff">✏️ Рисовать</button>
           <button type="button" class="secondary-btn" id="toggleEraserBtn" data-i18n="eraserBtn">🧼 Ластик</button>
           <button type="button" class="secondary-btn" id="fillCanvasBtn" data-i18n="fillBtn">🪣 Заливка</button>
+
+          <select id="shapeSelect" aria-label="Фигуры как в Paint" data-i18n-aria="shapeSelectAria">
+            <option value="free" data-i18n="shapeFree">〰️ Кисть</option>
+            <option value="line" data-i18n="shapeLine">📏 Линия</option>
+            <option value="rect" data-i18n="shapeRect">⬜ Прямоугольник</option>
+            <option value="circle" data-i18n="shapeCircle">⭕ Круг</option>
+            <option value="triangle" data-i18n="shapeTriangle">🔺 Треугольник</option>
+            <option value="star" data-i18n="shapeStar">⭐ Звезда</option>
+            <option value="arrow" data-i18n="shapeArrow">➡️ Стрелка</option>
+          </select>
+
+          <button type="button" class="secondary-btn active-tool" id="toggleShapeHintBtn" data-i18n="shapeHintOn">💡 Подсказка: вкл</button>
+
           <label class="draw-color-wrap" title="Цвет кисти" data-i18n-title="colorTitle">
             <span data-i18n="colorLabel">Цвет:</span>
             <input type="color" id="brushColorInput" value="#2563eb">
@@ -136,6 +149,7 @@
 
         <div id="canvas" class="canvas">
           <canvas id="drawCanvas" class="draw-layer"></canvas>
+          <canvas id="previewCanvas" class="preview-layer"></canvas>
           <div id="itemsLayer" class="items-layer"></div>
         </div>
       </section>
