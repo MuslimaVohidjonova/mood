@@ -1399,6 +1399,8 @@
   const toggleDrawBtn = document.getElementById("toggleDrawBtn");
   const toggleEraserBtn = document.getElementById("toggleEraserBtn");
   const fillCanvasBtn = document.getElementById("fillCanvasBtn");
+  const undoCanvasBtn = document.getElementById("undoCanvasBtn");
+  const redoCanvasBtn = document.getElementById("redoCanvasBtn");
   const shapeSelect = document.getElementById("shapeSelect");
   const toggleShapeHintBtn = document.getElementById("toggleShapeHintBtn");
   const brushColorInput = document.getElementById("brushColorInput");
@@ -2065,6 +2067,105 @@
   let shapeStartPoint = null;
   let shapeCurrentPoint = null;
 
+  const MAX_HISTORY_STEPS = 25;
+  let undoStack = [];
+  let redoStack = [];
+  let isApplyingHistory = false;
+
+  function updateHistoryButtons() {
+    if (undoCanvasBtn) undoCanvasBtn.disabled = undoStack.length <= 1;
+    if (redoCanvasBtn) redoCanvasBtn.disabled = redoStack.length === 0;
+  }
+
+  function captureCanvasSnapshot() {
+    if (!drawCanvas.width || !drawCanvas.height) return null;
+    try {
+      return drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function applyCanvasSnapshot(snapshot) {
+    if (!snapshot) return;
+    isApplyingHistory = true;
+    drawCtx.save();
+    drawCtx.setTransform(1, 0, 0, 1, 0, 0);
+    drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+    drawCtx.putImageData(snapshot, 0, 0);
+    drawCtx.restore();
+
+    const pixelData = snapshot.data;
+    let nonEmpty = false;
+    for (let i = 3; i < pixelData.length; i += 16) {
+      if (pixelData[i] !== 0) {
+        nonEmpty = true;
+        break;
+      }
+    }
+    hasDrawnStroke = nonEmpty;
+    saveDrawingData();
+    isApplyingHistory = false;
+    updateHistoryButtons();
+  }
+
+  function pushHistoryCheckpoint(resetRedo) {
+    if (isApplyingHistory) return;
+    const snap = captureCanvasSnapshot();
+    if (!snap) return;
+    undoStack.push(snap);
+    if (undoStack.length > MAX_HISTORY_STEPS) {
+      undoStack.shift();
+    }
+    if (resetRedo) {
+      redoStack = [];
+    }
+    updateHistoryButtons();
+  }
+
+  function resetHistoryWithCurrentState() {
+    undoStack = [];
+    redoStack = [];
+    const snap = captureCanvasSnapshot();
+    if (snap) undoStack.push(snap);
+    updateHistoryButtons();
+  }
+
+  function undoCanvasAction() {
+    if (undoStack.length <= 1) return;
+    const currentSnap = undoStack.pop();
+    redoStack.push(currentSnap);
+    const prevSnap = undoStack[undoStack.length - 1];
+    applyCanvasSnapshot(prevSnap);
+  }
+
+  function redoCanvasAction() {
+    if (!redoStack.length) return;
+    const nextSnap = redoStack.pop();
+    undoStack.push(nextSnap);
+    applyCanvasSnapshot(nextSnap);
+  }
+
+  if (undoCanvasBtn) {
+    undoCanvasBtn.addEventListener("click", undoCanvasAction);
+  }
+  if (redoCanvasBtn) {
+    redoCanvasBtn.addEventListener("click", redoCanvasAction);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    const tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.key.toLowerCase() === "z" && !e.shiftKey) {
+      e.preventDefault();
+      undoCanvasAction();
+    } else if ((e.key.toLowerCase() === "y") || (e.key.toLowerCase() === "z" && e.shiftKey)) {
+      e.preventDefault();
+      redoCanvasAction();
+    }
+  });
+
   function clearPreviewLayer() {
     if (!previewCtx) return;
     previewCtx.save();
@@ -2201,6 +2302,7 @@
     drawCtx.restore();
     hasDrawnStroke = true;
     saveDrawingData();
+    pushHistoryCheckpoint(true);
   }
 
   function saveDrawingData() {
@@ -2241,8 +2343,11 @@
         drawCtx.drawImage(img, 0, 0, targetW, targetH);
         drawCtx.restore();
         hasDrawnStroke = true;
+        resetHistoryWithCurrentState();
       };
       img.src = prevDataUrl;
+    } else {
+      resetHistoryWithCurrentState();
     }
   }
 
@@ -2327,6 +2432,9 @@
   if (fillCanvasBtn) {
     fillCanvasBtn.addEventListener("click", function () {
       syncDrawCanvasSize();
+      if (!undoStack.length) {
+        resetHistoryWithCurrentState();
+      }
       syncSelectedDateToNow();
       const fillColor = (brushColorInput && brushColorInput.value) || "#2563eb";
       drawCtx.save();
@@ -2336,6 +2444,7 @@
       drawCtx.restore();
       hasDrawnStroke = true;
       saveDrawingData();
+      pushHistoryCheckpoint(true);
       recordHappenedEvent(selectedDateKey, t("boardSketchEvent"), "board");
       renderAllCalendars();
     });
@@ -2349,6 +2458,7 @@
     clearPreviewLayer();
     hasDrawnStroke = false;
     localStorage.removeItem(DRAWING_KEY);
+    pushHistoryCheckpoint(true);
   });
 
   function getCanvasPoint(clientX, clientY) {
@@ -2361,6 +2471,9 @@
 
   function startStroke(clientX, clientY) {
     if (!drawingEnabled && !eraserEnabled) return;
+    if (!undoStack.length) {
+      resetHistoryWithCurrentState();
+    }
     isStroking = true;
     const pt = getCanvasPoint(clientX, clientY);
     const activeShape = getSelectedShape();
@@ -2434,6 +2547,7 @@
 
     drawCtx.closePath();
     saveDrawingData();
+    pushHistoryCheckpoint(true);
     if (!eraserEnabled) {
       syncSelectedDateToNow();
       recordHappenedEvent(selectedDateKey, t("boardSketchEvent"), "board");
@@ -2791,6 +2905,7 @@
     clearPreviewLayer();
     hasDrawnStroke = false;
     localStorage.removeItem(DRAWING_KEY);
+    resetHistoryWithCurrentState();
     setDrawingMode(false);
   });
 
@@ -2846,6 +2961,7 @@
     clearPreviewLayer();
     hasDrawnStroke = false;
     localStorage.removeItem(DRAWING_KEY);
+    resetHistoryWithCurrentState();
     setDrawingMode(false);
     showPinGate();
   });
