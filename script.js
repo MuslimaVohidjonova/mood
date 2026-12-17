@@ -1681,10 +1681,6 @@
   }
 
   function openDiarySection() {
-    if (!diaryUnlocked) {
-      showPinGate();
-      return;
-    }
     boardView.classList.add("hidden");
     pinGateView.classList.add("hidden");
     diaryView.classList.remove("hidden");
