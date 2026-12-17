@@ -872,5 +872,22 @@ button.secondary-btn.active-tool,
   .board-item video {
     max-width: 130px;
     max-height: 115px;
+
+  .day-reminder-banner {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 10px 16px;
+  background: rgba(37, 99, 235, 0.14);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(37, 99, 235, 0.3);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.day-reminder-label {
+  font-weight: 700;
+}
+
   }
 }
