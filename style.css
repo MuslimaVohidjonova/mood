@@ -244,12 +244,7 @@ button.secondary-btn,
   border: 1px solid var(--border);
 }
 
-button.secondary-btn.active-tool {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-}
-
+button.secondary-btn.active-tool,
 .nav-btn.active {
   background: var(--accent);
   color: #fff;
